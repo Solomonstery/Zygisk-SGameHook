@@ -32,8 +32,21 @@ public:
 
     void postAppSpecialize(const AppSpecializeArgs *) override {
         if (enable_hack) {
-            std::thread hack_thread(hack_prepare, game_data_dir, data, length);
-            hack_thread.detach();
+            // 创建一个新线程来处理延迟逻辑
+            std::thread([this]() {
+                // 【关键修改】这里设置延迟时间，单位是秒
+                // 建议先试 8 秒，如果还闪退就改成 10 秒或 15 秒
+                int delay_seconds = 8; 
+                
+                LOGI("SGameHook: Waiting %d seconds before injecting to avoid detection...", delay_seconds);
+                std::this_thread::sleep_for(std::chrono::seconds(delay_seconds));
+                
+                LOGI("SGameHook: Delay over, starting injection now.");
+                
+                // 延迟结束后，执行原来的注入逻辑
+                hack_prepare(game_data_dir, data, length);
+                
+            }).detach(); // 记得 detach，让线程在后台运行
         }
     }
 
